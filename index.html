@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>إنشاء حساب - تجريبي Appwrite</title>
+  <script src="https://cdn.jsdelivr.net/npm/appwrite@13.0.0"></script>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;direction:rtl;padding:20px;background:#f7f7f7}
+    .card{max-width:520px;margin:30px auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h1{font-size:20px;margin-bottom:10px}
+    label{display:block;margin-top:12px;font-size:14px;color:#333}
+    input, select{width:100%;padding:10px;margin-top:6px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+    button{margin-top:16px;padding:10px 14px;border:0;border-radius:8px;background:#ff3b6d;color:#fff;font-weight:600;cursor:pointer}
+    .note{font-size:13px;color:#666;margin-top:10px}
+    .error{color:#b00020;margin-top:10px}
+    .success{color:green;margin-top:10px}
+  </style>
+</head>
+<body>
+
+  <div class="card" id="app">
+    <h1>إنشاء حساب جديد (تجريبي)</h1>
+
+    <form id="signupForm">
+      <label>الاسم الكامل
+        <input type="text" id="name" placeholder="مثال: محمد علي" required />
+      </label>
+
+      <label>البريد الإلكتروني
+        <input type="email" id="email" placeholder="example@mail.com" required />
+      </label>
+
+      <label>الدولة
+        <select id="country" required>
+          <option value="">اختر الدولة</option>
+          <option>سوريا</option>
+          <option>المغرب</option>
+          <option>مصر</option>
+          <option>لبنان</option>
+          <option>دولة أخرى</option>
+        </select>
+      </label>
+
+      <p class="note">ملاحظة: كلمة المرور تولد تلقائيًا للتجربة فقط.</p>
+
+      <button type="submit">إنشاء الحساب</button>
+      <div class="error" id="error" style="display:none"></div>
+      <div class="success" id="success" style="display:none"></div>
+    </form>
+  </div>
+
+<script>
+/* تم إدخال Project ID و Endpoint هنا */
+const APPWRITE_ENDPOINT = 'https://cloud.appwrite.io/v1';
+const APPWRITE_PROJECT_ID = '690fb6d0001c716d54c4'; // المفتاح الذي طُلب إدخاله
+
+const client = new Appwrite.Client()
+  .setEndpoint(APPWRITE_ENDPOINT)
+  .setProject(APPWRITE_PROJECT_ID);
+
+const account = new Appwrite.Account(client);
+
+function generatePassword(length = 12) {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+[]{}';
+  let pw = '';
+  for (let i = 0; i < length; i++) pw += chars.charAt(Math.floor(Math.random() * chars.length));
+  return pw;
+}
+
+const form = document.getElementById('signupForm');
+const errEl = document.getElementById('error');
+const appCard = document.getElementById('app');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errEl.style.display = 'none';
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const country = document.getElementById('country').value;
+  if (!name || !email || !country) {
+    errEl.textContent = 'رجاءً عَبِّئ كل الحقول.';
+    errEl.style.display = 'block';
+    return;
+  }
+  const password = generatePassword(12);
+
+  try {
+    // إنشاء المستخدم من طرف العميل (لا نحتاج API Key لذلك)
+    await account.create('unique()', email, password, name);
+    // عرض صفحة مرحبا
+    appCard.innerHTML = `
+      <h1>مرحباً بك 👋</h1>
+      <p>تم إنشاء الحساب بنجاح باسم:</p>
+      <div style="background:#f1f1f1;padding:10px;border-radius:8px;margin-top:8px">
+        <strong>${escapeHtml(name)}</strong><br/>
+        <small>الدولة: ${escapeHtml(country)}</small>
+      </div>
+      <p class="note">تجربة: لقد أنشأنا الحساب بدون تحقق بالبريد.</p>
+    `;
+  } catch (err) {
+    console.error(err);
+    let msg = 'حصل خطأ أثناء إنشاء الحساب.';
+    if (err && err.message) msg += ' — ' + err.message;
+    errEl.textContent = msg;
+    errEl.style.display = 'block';
+  }
+});
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+</script>
+
+</body>
+</html>
